@@ -1,6 +1,6 @@
 package com.auranite.keepersofthestonesthree.mixin;
 
-import com.auranite.keepersofthestonesthree.item.Kots3Items;
+import com.auranite.keepersofthestonesthree.event.ElementalStoneCuriosHandler;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -18,8 +18,8 @@ public abstract class SlotMixin {
     @Shadow @Final public Container container;
 
     @Inject(method = "mayPlace", at = @At("HEAD"), cancellable = true)
-    private void kots3$denyFireSword(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-        if (!(this.container instanceof Inventory) && stack.is(Kots3Items.FIRE_SWORD.get())) {
+    private void kots3$denyBoundWeapon(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+        if (!(this.container instanceof Inventory) && ElementalStoneCuriosHandler.isBoundWeapon(stack)) {
             cir.setReturnValue(false);
         }
     }

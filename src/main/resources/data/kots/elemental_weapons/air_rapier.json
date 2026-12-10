@@ -1,0 +1,29 @@
+{
+  "item": "kots:air_rapier",
+  "base_element": "WIND",
+  "crit_chance": 0.24,
+  "crit_damage": 1.5,
+  "resonance_frequency": 200,
+  "stages": {
+    "1": {
+      "element": "PHYSICAL",
+      "accumulation_multiplier": 2.0,
+      "damage_multiplier": 0.25
+    },
+    "2": {
+      "element": "PHYSICAL",
+      "accumulation_multiplier": 3.0,
+      "damage_multiplier": 0.45
+    },
+    "3": {
+      "element": "WIND",
+      "accumulation_multiplier": 5.0,
+      "damage_multiplier": 0.7
+    },
+    "4": {
+      "element": "WIND",
+      "accumulation_multiplier": 15.0,
+      "damage_multiplier": 1.0
+    }
+  }
+}

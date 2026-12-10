@@ -1,7 +1,7 @@
 {
   "item_group.kots.stones": "Камни",
 
-  "item.kots.air_stone": "Камень Воздуха",
+  "item.kots.air_stone": "Камень Ветра",
   "item.kots.amber_stone": "Янтарный Камень",
   "item.kots.animals_stone": "Камень Животных",
   "item.kots.blood_stone": "Кровавый Камень",
@@ -67,5 +67,17 @@
   "tooltip.kots.flame_tongue": "ПКМ: Язык Пламени — 3 очка Пламени",
   "tooltip.kots.flame_tongue_damage": "Струя до 8 блоков: 160% базового урона в секунду в течение 3 секунд.",
   "message.kots.flame_points_required": "Для Языка Пламени нужно %s очка Пламени.",
-  "message.kots.fire_stone_required": "Поместите камень огня в слот камня Curios."
+  "message.kots.fire_stone_required": "Поместите камень огня в слот камня Curios.",
+  "item.kots.air_rapier": "Воздушная Рапира",
+  "item.kots.air_armor_helmet": "Воздушный Шлем",
+  "item.kots.air_armor_chestplate": "Воздушный Нагрудник",
+  "item.kots.air_armor_leggings": "Воздушные Поножи",
+  "item.kots.air_armor_boots": "Воздушные Ботинки",
+  "ability.kots.wind_gust": "Порыв ветра",
+  "tooltip.kots.wind_gust": "ПКМ: Порыв ветра — перезарядка 7 секунд",
+  "tooltip.kots.wind_gust_damage": "Поток до 8 блоков: 200% базового урона и отталкивание.",
+  "tooltip.kots.wind_stone_passive": "Камень: +45 частоты резонанса; ветряное попадание даёт +40% накопления на 3 с.",
+  "tooltip.kots.wind_stone_outdoors": "Под открытым небом: +20% ветряного урона и +2 с Выветривания.",
+  "message.kots.wind_stone_required": "Поместите камень ветра в слот камня Curios.",
+  "message.kots.wind_gust_cooldown": "Порыв ветра будет готов через %s с."
 }

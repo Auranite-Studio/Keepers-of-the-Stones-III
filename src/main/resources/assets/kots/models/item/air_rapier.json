@@ -1,0 +1,7 @@
+{
+  "parent": "kots:custom/air_rapier",
+  "textures": {
+    "0": "kots:block/air_rapier",
+    "particle": "kots:item/air_rapier"
+  }
+}

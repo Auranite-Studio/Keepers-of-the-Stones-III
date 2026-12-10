@@ -18,6 +18,7 @@ public class Kots3Tabs {
                     .icon(() -> new ItemStack(Kots3Items.FIRE_STONE.get()))
                     .displayItems((parameters, tabData) -> {
                         tabData.accept(Kots3Items.FIRE_STONE.get());
+                        tabData.accept(Kots3Items.AIR_STONE.get());
                     })
                     .build());
 }

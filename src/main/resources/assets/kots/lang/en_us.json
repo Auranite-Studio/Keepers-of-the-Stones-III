@@ -1,7 +1,7 @@
 {
   "item_group.kots.stones": "Stones",
 
-  "item.kots.air_stone": "Air Stone",
+  "item.kots.air_stone": "Wind Stone",
   "item.kots.amber_stone": "Amber Stone",
   "item.kots.animals_stone": "Animals Stone",
   "item.kots.blood_stone": "Blood Stone",
@@ -67,5 +67,17 @@
   "tooltip.kots.flame_tongue": "Right-click: Flame Tongue — 3 Flame points",
   "tooltip.kots.flame_tongue_damage": "An 8-block stream dealing 160% base damage per second for 3 seconds.",
   "message.kots.flame_points_required": "Flame Tongue requires %s Flame points.",
-  "message.kots.fire_stone_required": "Equip the Fire Stone in the Curios stone slot."
+  "message.kots.fire_stone_required": "Equip the Fire Stone in the Curios stone slot.",
+  "item.kots.air_rapier": "Air Rapier",
+  "item.kots.air_armor_helmet": "Air Helmet",
+  "item.kots.air_armor_chestplate": "Air Chestplate",
+  "item.kots.air_armor_leggings": "Air Leggings",
+  "item.kots.air_armor_boots": "Air Boots",
+  "ability.kots.wind_gust": "Wind Gust",
+  "tooltip.kots.wind_gust": "Right-click: Wind Gust — 7-second cooldown",
+  "tooltip.kots.wind_gust_damage": "An 8-block gust dealing 200% base damage and knocking enemies back.",
+  "tooltip.kots.wind_stone_passive": "Stone: +45 resonance frequency; wind hits grant +40% buildup for 3s.",
+  "tooltip.kots.wind_stone_outdoors": "Under open sky: +20% wind damage and +2s Windswept duration.",
+  "message.kots.wind_stone_required": "Equip the Wind Stone in the Curios stone slot.",
+  "message.kots.wind_gust_cooldown": "Wind Gust will be ready in %ss."
 }

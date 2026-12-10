@@ -6,7 +6,10 @@
   "mixins": [
     "SlotMixin",
     "FireResonanceMixin",
-    "FlameTongueResistanceMixin"
+    "FlameTongueResistanceMixin",
+    "WindWeaponDamageMixin",
+    "WindResonanceMixin",
+    "WindGustResistanceMixin"
   ],
   "injectors": {
     "defaultRequire": 1

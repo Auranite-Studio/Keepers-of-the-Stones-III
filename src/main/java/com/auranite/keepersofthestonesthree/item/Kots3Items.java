@@ -19,6 +19,12 @@ public class Kots3Items {
     public static final DeferredItem<Item> FIRE_ARMOR_CHESTPLATE;
     public static final DeferredItem<Item> FIRE_ARMOR_LEGGINGS;
     public static final DeferredItem<Item> FIRE_ARMOR_BOOTS;
+    public static final DeferredItem<Item> AIR_STONE;
+    public static final DeferredItem<Item> AIR_RAPIER;
+    public static final DeferredItem<Item> AIR_ARMOR_HELMET;
+    public static final DeferredItem<Item> AIR_ARMOR_CHESTPLATE;
+    public static final DeferredItem<Item> AIR_ARMOR_LEGGINGS;
+    public static final DeferredItem<Item> AIR_ARMOR_BOOTS;
 
     private static final Item.Properties STONE_PROPS = new Item.Properties()
             .stacksTo(1)
@@ -31,6 +37,12 @@ public class Kots3Items {
         FIRE_ARMOR_CHESTPLATE = REGISTRY.register("fire_armor_chestplate", FireArmorItem.Chestplate::new);
         FIRE_ARMOR_LEGGINGS = REGISTRY.register("fire_armor_leggings", FireArmorItem.Leggings::new);
         FIRE_ARMOR_BOOTS = REGISTRY.register("fire_armor_boots", FireArmorItem.Boots::new);
+        AIR_STONE = REGISTRY.register("air_stone", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+        AIR_RAPIER = REGISTRY.register("air_rapier", AirRapierItem::new);
+        AIR_ARMOR_HELMET = REGISTRY.register("air_armor_helmet", AirArmorItem.Helmet::new);
+        AIR_ARMOR_CHESTPLATE = REGISTRY.register("air_armor_chestplate", AirArmorItem.Chestplate::new);
+        AIR_ARMOR_LEGGINGS = REGISTRY.register("air_armor_leggings", AirArmorItem.Leggings::new);
+        AIR_ARMOR_BOOTS = REGISTRY.register("air_armor_boots", AirArmorItem.Boots::new);
     }
 
     private static DeferredItem<Item> block(DeferredHolder<Block, Block> block) {

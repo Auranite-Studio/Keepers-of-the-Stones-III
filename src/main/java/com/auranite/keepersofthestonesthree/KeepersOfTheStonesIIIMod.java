@@ -1,8 +1,9 @@
 package com.auranite.keepersofthestonesthree;
 
 import com.auranite.keepersofthestonesthree.effect.Kots3Effects;
-import com.auranite.keepersofthestonesthree.event.FireStoneCuriosHandler;
+import com.auranite.keepersofthestonesthree.event.ElementalStoneCuriosHandler;
 import com.auranite.keepersofthestonesthree.event.FireStoneAbilityHandler;
+import com.auranite.keepersofthestonesthree.event.WindStoneAbilityHandler;
 import com.auranite.keepersofthestonesthree.item.Kots3Items;
 import com.auranite.keepersofthestonesthree.item.Kots3Tabs;
 import com.auranite.keepersofthestonesthree.network.SyncFlamePointsPayload;
@@ -40,8 +41,9 @@ public class KeepersOfTheStonesIIIMod {
     public KeepersOfTheStonesIIIMod(IEventBus modEventBus, ModContainer modContainer) {
 
         NeoForge.EVENT_BUS.register(this);
-        NeoForge.EVENT_BUS.register(new FireStoneCuriosHandler());
+        NeoForge.EVENT_BUS.register(new ElementalStoneCuriosHandler());
         NeoForge.EVENT_BUS.register(new FireStoneAbilityHandler());
+        NeoForge.EVENT_BUS.register(new WindStoneAbilityHandler());
         modEventBus.addListener(this::registerNetworking);
 
         // Register mod items and tabs
