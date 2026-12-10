@@ -333,8 +333,7 @@ public class FireStoneCuriosHandler {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private boolean hasFireStoneEquipped(ServerPlayer player) {
+    public static boolean hasFireStoneEquipped(ServerPlayer player) {
         Optional<ICuriosItemHandler> curios = CuriosApi.getCuriosInventory(player);
         if (curios.isPresent()) {
             ICuriosItemHandler handler = curios.get();

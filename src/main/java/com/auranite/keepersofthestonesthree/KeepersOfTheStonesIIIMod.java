@@ -2,8 +2,10 @@ package com.auranite.keepersofthestonesthree;
 
 import com.auranite.keepersofthestonesthree.effect.Kots3Effects;
 import com.auranite.keepersofthestonesthree.event.FireStoneCuriosHandler;
+import com.auranite.keepersofthestonesthree.event.FireStoneAbilityHandler;
 import com.auranite.keepersofthestonesthree.item.Kots3Items;
 import com.auranite.keepersofthestonesthree.item.Kots3Tabs;
+import com.auranite.keepersofthestonesthree.network.SyncFlamePointsPayload;
 import net.neoforged.fml.ModContainer;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
@@ -39,6 +41,7 @@ public class KeepersOfTheStonesIIIMod {
 
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(new FireStoneCuriosHandler());
+        NeoForge.EVENT_BUS.register(new FireStoneAbilityHandler());
         modEventBus.addListener(this::registerNetworking);
 
         // Register mod items and tabs
@@ -64,6 +67,8 @@ public class KeepersOfTheStonesIIIMod {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void registerNetworking(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar(MODID);
+        registrar.playToClient(SyncFlamePointsPayload.TYPE, SyncFlamePointsPayload.STREAM_CODEC,
+                (payload, context) -> payload.handle(context));
         MESSAGES.forEach((id, networkMessage) -> registrar.playBidirectional(id, ((NetworkMessage) networkMessage).reader(), ((NetworkMessage) networkMessage).handler()));
 
         networkingRegistered = true;

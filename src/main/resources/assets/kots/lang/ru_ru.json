@@ -61,5 +61,11 @@
   "item.kots.fire_armor_chestplate": "Огненный Нагрудник",
   "item.kots.fire_armor_leggings": "Огненные Поножи",
   "item.kots.fire_armor_boots": "Огненные Ботинки",
-  "item.kots.fire_sword": "Огненный Меч"
+  "item.kots.fire_sword": "Огненный Меч",
+  "effect.kots.burner": "Поджигатель",
+  "ability.kots.flame_tongue": "Язык Пламени",
+  "tooltip.kots.flame_tongue": "ПКМ: Язык Пламени — 3 очка Пламени",
+  "tooltip.kots.flame_tongue_damage": "Струя до 8 блоков: 160% базового урона в секунду в течение 3 секунд.",
+  "message.kots.flame_points_required": "Для Языка Пламени нужно %s очка Пламени.",
+  "message.kots.fire_stone_required": "Поместите камень огня в слот камня Curios."
 }

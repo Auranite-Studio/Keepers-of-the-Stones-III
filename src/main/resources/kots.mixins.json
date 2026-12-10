@@ -4,7 +4,9 @@
   "package": "com.auranite.keepersofthestonesthree.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "SlotMixin"
+    "SlotMixin",
+    "FireResonanceMixin",
+    "FlameTongueResistanceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
