@@ -1,0 +1,7 @@
+{
+  "parent": "kots:custom/earth_hammer",
+  "textures": {
+    "0": "kots:block/earth_hammer",
+    "particle": "kots:item/earth_hammer"
+  }
+}

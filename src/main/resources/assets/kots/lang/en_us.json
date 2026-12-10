@@ -79,5 +79,16 @@
   "tooltip.kots.wind_stone_passive": "Stone: +45 resonance frequency; wind hits grant +40% buildup for 3s.",
   "tooltip.kots.wind_stone_outdoors": "Under open sky: +20% wind damage and +2s Windswept duration.",
   "message.kots.wind_stone_required": "Equip the Wind Stone in the Curios stone slot.",
-  "message.kots.wind_gust_cooldown": "Wind Gust will be ready in %ss."
+  "message.kots.wind_gust_cooldown": "Wind Gust will be ready in %ss.",
+  "item.kots.earth_hammer": "Earth Hammer",
+  "item.kots.earth_armor_helmet": "Earth Helmet",
+  "item.kots.earth_armor_chestplate": "Earth Chestplate",
+  "item.kots.earth_armor_leggings": "Earth Leggings",
+  "item.kots.earth_armor_boots": "Earth Boots",
+  "ability.kots.earthquake": "Earthquake",
+  "tooltip.kots.earthquake": "Right-click: spend 1 Crushing stack to empower the next fourth hit",
+  "tooltip.kots.earthquake_cancel": "Right-click again: cancel Crushing and refund the stack.",
+  "tooltip.kots.earthquake_damage": "Earthquake: 500% base damage within 8 blocks.",
+  "tooltip.kots.earth_stone_passive": "Stone: +30% crit damage; Stun or a critical hit grants Crushing once per 12s.",
+  "tooltip.kots.earth_stone_environment": "Underground or in mountains: +20% earth damage, +10% physical damage, +7% crit chance."
 }

@@ -19,6 +19,7 @@ public class Kots3Tabs {
                     .displayItems((parameters, tabData) -> {
                         tabData.accept(Kots3Items.FIRE_STONE.get());
                         tabData.accept(Kots3Items.AIR_STONE.get());
+                        tabData.accept(Kots3Items.EARTH_STONE.get());
                     })
                     .build());
 }

@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "kots:fire_stone",
-    "kots:air_stone"
+    "kots:air_stone",
+    "kots:earth_stone"
   ]
 }

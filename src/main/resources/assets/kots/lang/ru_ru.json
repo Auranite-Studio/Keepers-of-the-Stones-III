@@ -79,5 +79,16 @@
   "tooltip.kots.wind_stone_passive": "Камень: +45 частоты резонанса; ветряное попадание даёт +40% накопления на 3 с.",
   "tooltip.kots.wind_stone_outdoors": "Под открытым небом: +20% ветряного урона и +2 с Выветривания.",
   "message.kots.wind_stone_required": "Поместите камень ветра в слот камня Curios.",
-  "message.kots.wind_gust_cooldown": "Порыв ветра будет готов через %s с."
+  "message.kots.wind_gust_cooldown": "Порыв ветра будет готов через %s с.",
+  "item.kots.earth_hammer": "Земляной Молот",
+  "item.kots.earth_armor_helmet": "Земляной Шлем",
+  "item.kots.earth_armor_chestplate": "Земляной Нагрудник",
+  "item.kots.earth_armor_leggings": "Земляные Поножи",
+  "item.kots.earth_armor_boots": "Земляные Ботинки",
+  "ability.kots.earthquake": "Землетрясение",
+  "tooltip.kots.earthquake": "ПКМ: потратить 1 Крушение и усилить следующий 4-й удар",
+  "tooltip.kots.earthquake_cancel": "Повторный ПКМ: отменить Крушение и вернуть стак.",
+  "tooltip.kots.earthquake_damage": "Землетрясение: 500% базового урона в радиусе 8 блоков.",
+  "tooltip.kots.earth_stone_passive": "Камень: +30% крит. урона; Оглушение или крит дают Крушение раз в 12 с.",
+  "tooltip.kots.earth_stone_environment": "Под землёй или в горах: +20% земляного, +10% физ. урона, +7% крит. шанса."
 }

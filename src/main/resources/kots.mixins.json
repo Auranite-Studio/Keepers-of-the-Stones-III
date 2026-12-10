@@ -9,7 +9,12 @@
     "FlameTongueResistanceMixin",
     "WindWeaponDamageMixin",
     "WindResonanceMixin",
-    "WindGustResistanceMixin"
+    "WindGustResistanceMixin",
+    "EarthDamageMixin",
+    "AbloomCritResultAccessor",
+    "EarthCriticalHitMixin",
+    "EarthResonanceMixin",
+    "EarthquakeResistanceMixin"
   ],
   "injectors": {
     "defaultRequire": 1

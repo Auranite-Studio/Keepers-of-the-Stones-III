@@ -66,7 +66,7 @@ public class WindStoneGameTests {
         return player;
     }
 
-    private static void setStone(ServerPlayer player, Item stone) {
+    static void setStone(ServerPlayer player, Item stone) {
         CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("stone").orElseThrow()
                 .getStacks().setStackInSlot(0, stone == Items.AIR ? ItemStack.EMPTY : new ItemStack(stone));
     }
