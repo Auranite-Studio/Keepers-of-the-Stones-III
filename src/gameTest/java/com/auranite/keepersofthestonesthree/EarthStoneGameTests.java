@@ -3,6 +3,7 @@ package com.auranite.keepersofthestonesthree;
 import com.auranite.abloom.handler.ElementDamageHandler;
 import com.auranite.abloom.init.AbloomModAttributes;
 import com.auranite.abloom.init.AbloomModEffects;
+import com.auranite.abloom.network.SpawnDamageNumberPacket;
 import com.auranite.abloom.registries.ElementalWeaponRegistry;
 import com.auranite.abloom.util.ElementType;
 import com.auranite.keepersofthestonesthree.event.EarthStoneAbilityHandler;
@@ -14,14 +15,18 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.Villager;
@@ -48,6 +53,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -103,6 +110,51 @@ public class EarthStoneGameTests {
 
     private static void assertClose(GameTestHelper helper, double actual, double expected, String message) {
         helper.assertTrue(Math.abs(actual - expected) < 0.001, message + ": expected " + expected + ", was " + actual);
+    }
+
+    /** Captures actual tracking broadcasts without requiring a client protocol handshake. */
+    private static final class DamageNumberObserver implements ServerPlayerConnection, AutoCloseable {
+        private final ServerPlayer player;
+        private final List<Set<ServerPlayerConnection>> trackers = new ArrayList<>();
+        final List<SpawnDamageNumberPacket> packets = new ArrayList<>();
+
+        @SuppressWarnings("unchecked")
+        DamageNumberObserver(ServerPlayer player, LivingEntity... targets) {
+            this.player = player;
+            try {
+                var chunkMap = player.serverLevel().getChunkSource().chunkMap;
+                var entityMapField = chunkMap.getClass().getDeclaredField("entityMap");
+                entityMapField.setAccessible(true);
+                Map<?, ?> entityMap = (Map<?, ?>) entityMapField.get(chunkMap);
+                for (LivingEntity target : targets) {
+                    Object tracker = entityMap.get(target.getId());
+                    var seenByField = tracker.getClass().getDeclaredField("seenBy");
+                    seenByField.setAccessible(true);
+                    var seenBy = (Set<ServerPlayerConnection>) seenByField.get(tracker);
+                    trackers.add(seenBy);
+                    seenBy.add(this);
+                }
+            } catch (ReflectiveOperationException failure) {
+                close();
+                throw new AssertionError("Could not observe damage-number packets", failure);
+            }
+        }
+
+        @Override
+        public ServerPlayer getPlayer() {
+            return player;
+        }
+
+        @Override
+        public void send(Packet<?> packet) {
+            if (packet instanceof ClientboundCustomPayloadPacket payload
+                    && payload.payload() instanceof SpawnDamageNumberPacket damage) packets.add(damage);
+        }
+
+        @Override
+        public void close() {
+            for (var tracker : trackers) tracker.remove(this);
+        }
     }
 
     @GameTest(template = "empty", batch = "earth_stone", skyAccess = true)
@@ -220,6 +272,36 @@ public class EarthStoneGameTests {
             helper.assertValueEqual(ElementDamageHandler.getElementPoints(target, ElementType.PHYSICAL), 5, "next hit returns to stage one");
             for (int stage = 0; stage < 3; stage++) hit(player, target);
             assertClose(helper, 1000 - nearby.getHealth(), 30, "next fourth hit must not repeat the quake");
+            helper.succeed();
+        } finally {
+            removePlayer(player);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "earth_stone", skyAccess = true)
+    public static void earthquakeDamageNumberSurvivesWeaponDisplayCooldown(GameTestHelper helper) {
+        ServerPlayer player = createPlayer(helper);
+        try {
+            Villager target = createTarget(helper, player, 0, 0, 3);
+            Villager nearby = createTarget(helper, player, 6, 0, 0);
+            grantByStun(player, target);
+            helper.assertTrue(EarthStoneAbilityHandler.tryToggleEarthquake(player), "prepare quake");
+            try (var observer = new DamageNumberObserver(player, target, nearby)) {
+                for (int stage = 0; stage < 4; stage++) hit(player, target);
+                var targetNumbers = observer.packets.stream().filter(packet -> packet.entityId() == target.getId()).toList();
+                helper.assertValueEqual(targetNumbers.size(), 2, "ordinary hit and earthquake must both be displayed");
+                assertClose(helper, targetNumbers.getFirst().damage(), 0.6, "ordinary number retains display cooldown");
+                var quakeNumber = targetNumbers.getLast();
+                assertClose(helper, quakeNumber.damage(), 40, "earthquake number contains full ability damage");
+                helper.assertValueEqual(quakeNumber.elementType(), ElementType.EARTH, "earthquake number element");
+                helper.assertFalse(quakeNumber.isCrit(), "noncritical earthquake number");
+                helper.assertValueEqual(observer.packets.stream().filter(packet -> packet.entityId() == nearby.getId()).count(),
+                        1L, "nearby target gets exactly one earthquake number");
+                assertClose(helper, 1000 - target.getHealth(), 43.6, "display fix preserves primary target health damage");
+                assertClose(helper, 1000 - nearby.getHealth(), 40, "display fix preserves nearby target health damage");
+                hit(player, target);
+                helper.assertValueEqual(observer.packets.size(), 3, "ordinary damage still respects display cooldown after quake");
+            }
             helper.succeed();
         } finally {
             removePlayer(player);
