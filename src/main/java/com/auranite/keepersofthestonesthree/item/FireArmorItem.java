@@ -1,17 +1,18 @@
 package com.auranite.keepersofthestonesthree.item;
 
+import com.auranite.keepersofthestonesthree.event.FireStoneCuriosHandler;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.bus.api.SubscribeEvent;
 
-import net.minecraft.world.level.Level;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.Registries;
@@ -21,8 +22,6 @@ import net.minecraft.Util;
 
 import java.util.List;
 import java.util.EnumMap;
-
-import com.google.common.collect.Iterables;
 
 @EventBusSubscriber
 public abstract class FireArmorItem extends ArmorItem {
@@ -47,16 +46,19 @@ public abstract class FireArmorItem extends ArmorItem {
         super(ARMOR_MATERIAL, type, properties);
     }
 
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        super.inventoryTick(stack, level, entity, slot, selected);
+        if (entity instanceof ServerPlayer player && player.getItemBySlot(getEquipmentSlot()) == stack
+                && !FireStoneCuriosHandler.hasFireSetGranted(player)
+                && !FireStoneCuriosHandler.hasFireStoneEquipped(player)) {
+            player.setItemSlot(getEquipmentSlot(), ItemStack.EMPTY);
+        }
+    }
+
     public static class Helmet extends FireArmorItem {
         public Helmet() {
             super(ArmorItem.Type.HELMET, new Item.Properties().durability(ArmorItem.Type.HELMET.getDurability(37)));
-        }
-
-        @Override
-        public void inventoryTick(ItemStack itemstack, Level world, Entity entity, int slot, boolean selected) {
-            super.inventoryTick(itemstack, world, entity, slot, selected);
-            if (entity instanceof Player player && Iterables.contains(player.getArmorSlots(), itemstack)) {
-            }
         }
     }
 
@@ -64,38 +66,17 @@ public abstract class FireArmorItem extends ArmorItem {
         public Chestplate() {
             super(ArmorItem.Type.CHESTPLATE, new Item.Properties().durability(ArmorItem.Type.CHESTPLATE.getDurability(37)));
         }
-
-        @Override
-        public void inventoryTick(ItemStack itemstack, Level world, Entity entity, int slot, boolean selected) {
-            super.inventoryTick(itemstack, world, entity, slot, selected);
-            if (entity instanceof Player player && Iterables.contains(player.getArmorSlots(), itemstack)) {
-            }
-        }
     }
 
     public static class Leggings extends FireArmorItem {
         public Leggings() {
             super(ArmorItem.Type.LEGGINGS, new Item.Properties().durability(ArmorItem.Type.LEGGINGS.getDurability(37)));
         }
-
-        @Override
-        public void inventoryTick(ItemStack itemstack, Level world, Entity entity, int slot, boolean selected) {
-            super.inventoryTick(itemstack, world, entity, slot, selected);
-            if (entity instanceof Player player && Iterables.contains(player.getArmorSlots(), itemstack)) {
-            }
-        }
     }
 
     public static class Boots extends FireArmorItem {
         public Boots() {
             super(ArmorItem.Type.BOOTS, new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(37)));
-        }
-
-        @Override
-        public void inventoryTick(ItemStack itemstack, Level world, Entity entity, int slot, boolean selected) {
-            super.inventoryTick(itemstack, world, entity, slot, selected);
-            if (entity instanceof Player player && Iterables.contains(player.getArmorSlots(), itemstack)) {
-            }
         }
     }
 }

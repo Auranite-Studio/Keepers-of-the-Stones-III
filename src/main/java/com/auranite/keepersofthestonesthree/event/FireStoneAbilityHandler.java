@@ -26,6 +26,8 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -39,7 +41,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class FireStoneAbilityHandler {
@@ -50,7 +54,7 @@ public class FireStoneAbilityHandler {
     private static final double STREAM_RADIUS = 0.65;
     private static final Map<UUID, FireStoneState> STATES = new HashMap<>();
     private static final Map<UUID, SyncFlamePointsPayload> LAST_SYNCED_POINTS = new HashMap<>();
-    private static final Map<DamageKey, Boolean> BURNING_BEFORE_DAMAGE = new HashMap<>();
+    private static final Set<DamageKey> BURNING_BEFORE_DAMAGE = new HashSet<>();
     private static final ThreadLocal<FlameDamage> FLAME_DAMAGE = new ThreadLocal<>();
 
     private record DamageKey(LivingEntity target, DamageSource source) {}
@@ -88,8 +92,9 @@ public class FireStoneAbilityHandler {
             if (!state.isStoneActive()) {
                 player.removeEffect(Kots3Effects.BURNER);
             }
+        } else {
+            syncFlamePoints(player, state);
         }
-        syncFlamePoints(player, state);
         return state;
     }
 
@@ -149,22 +154,27 @@ public class FireStoneAbilityHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void beforeDamage(LivingDamageEvent.Pre event) {
-        if (event.getSource().getEntity() instanceof ServerPlayer player && hasActiveStone(player)) {
+        if (event.getSource().getEntity() instanceof ServerPlayer player) {
             LivingEntity target = event.getEntity();
             FlameDamage flameDamage = FLAME_DAMAGE.get();
-            boolean wasBurning = isApplyingFlameTongue(target, player) ? flameDamage.wasBurning()
+            boolean wasBurning = flameDamage != null && flameDamage.target() == target && flameDamage.attacker() == player
+                    ? flameDamage.wasBurning()
                     : target.isOnFire() || target.hasEffect(AbloomModEffects.BURN);
-            BURNING_BEFORE_DAMAGE.put(new DamageKey(target, event.getSource()),
-                    wasBurning);
+            if (wasBurning && hasActiveStone(player)) {
+                BURNING_BEFORE_DAMAGE.add(new DamageKey(target, event.getSource()));
+            } else if (!BURNING_BEFORE_DAMAGE.isEmpty()) {
+                BURNING_BEFORE_DAMAGE.remove(new DamageKey(target, event.getSource()));
+            }
         }
     }
 
     @SubscribeEvent
     public void afterDamage(LivingDamageEvent.Post event) {
-        boolean wasBurning = Boolean.TRUE.equals(BURNING_BEFORE_DAMAGE.remove(new DamageKey(event.getEntity(), event.getSource())));
-        if (!wasBurning || event.getNewDamage() <= 0
-                || !(event.getSource().getEntity() instanceof ServerPlayer player)
-                || !hasActiveStone(player) || !canHit(player, event.getEntity())) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean wasBurning = BURNING_BEFORE_DAMAGE.remove(new DamageKey(event.getEntity(), event.getSource()));
+        if (!wasBurning || event.getNewDamage() <= 0 || !canHit(player, event.getEntity())) {
             return;
         }
         FireStoneState state = updateActivation(player);
@@ -175,10 +185,12 @@ public class FireStoneAbilityHandler {
 
     /** Called for both threshold and shattered FIRE resonance, with Abloom's actual attacker. */
     public static void onFireResonance(LivingEntity attacker, LivingEntity target) {
-        if (attacker instanceof ServerPlayer player && hasActiveStone(player) && canHit(player, target)) {
+        if (attacker instanceof ServerPlayer player && canHit(player, target)) {
             FireStoneState state = updateActivation(player);
-            state.recordFireResonance();
-            saveState(player, state);
+            if (state.isStoneActive()) {
+                state.recordFireResonance();
+                saveState(player, state);
+            }
         }
     }
 
@@ -244,32 +256,59 @@ public class FireStoneAbilityHandler {
     }
 
     private static boolean isNearHeat(ServerPlayer player) {
-        Level level = player.level();
+        ServerLevel level = player.serverLevel();
         if (level.dimension().equals(Level.NETHER)) {
             return true;
         }
         BlockPos center = player.blockPosition();
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-HEAT_RADIUS, -HEAT_RADIUS, -HEAT_RADIUS),
-                center.offset(HEAT_RADIUS, HEAT_RADIUS, HEAT_RADIUS))) {
-            if (pos.distToCenterSqr(player.position()) > HEAT_RADIUS * HEAT_RADIUS || !level.hasChunkAt(pos)) {
-                continue;
-            }
-            BlockState block = level.getBlockState(pos);
-            if (block.is(BlockTags.FIRE) || block.getFluidState().is(FluidTags.LAVA)
-                    || (block.is(BlockTags.CAMPFIRES) && block.hasProperty(BlockStateProperties.LIT)
-                    && block.getValue(BlockStateProperties.LIT))) {
-                return true;
+        Vec3 position = player.position();
+        int minX = center.getX() - HEAT_RADIUS;
+        int maxX = center.getX() + HEAT_RADIUS;
+        int minY = Math.max(center.getY() - HEAT_RADIUS, level.getMinBuildHeight());
+        int maxY = Math.min(center.getY() + HEAT_RADIUS, level.getMaxBuildHeight() - 1);
+        int minZ = center.getZ() - HEAT_RADIUS;
+        int maxZ = center.getZ() + HEAT_RADIUS;
+        for (int chunkX = minX >> 4; chunkX <= (maxX >> 4); chunkX++) {
+            for (int chunkZ = minZ >> 4; chunkZ <= (maxZ >> 4); chunkZ++) {
+                // Inspect loaded chunks only, and reject sections without heat using their block palette.
+                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (chunk == null) {
+                    continue;
+                }
+                for (int sectionY = minY >> 4; sectionY <= (maxY >> 4); sectionY++) {
+                    LevelChunkSection section = chunk.getSection(sectionY - level.getMinSection());
+                    if (section.hasOnlyAir() || !section.maybeHas(FireStoneAbilityHandler::isHeatSource)) {
+                        continue;
+                    }
+                    for (BlockPos pos : BlockPos.betweenClosed(
+                            Math.max(minX, chunkX << 4), Math.max(minY, sectionY << 4), Math.max(minZ, chunkZ << 4),
+                            Math.min(maxX, (chunkX << 4) + 15), Math.min(maxY, (sectionY << 4) + 15), Math.min(maxZ, (chunkZ << 4) + 15))) {
+                        if (pos.distToCenterSqr(position) <= HEAT_RADIUS * HEAT_RADIUS
+                                && isHeatSource(section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15))) {
+                            return true;
+                        }
+                    }
+                }
             }
         }
         return false;
     }
 
+    private static boolean isHeatSource(BlockState block) {
+        return block.is(BlockTags.FIRE) || block.getFluidState().is(FluidTags.LAVA)
+                || (block.is(BlockTags.CAMPFIRES) && block.hasProperty(BlockStateProperties.LIT)
+                && block.getValue(BlockStateProperties.LIT));
+    }
+
     private static void syncFlamePoints(ServerPlayer player, FireStoneState state) {
-        SyncFlamePointsPayload payload = new SyncFlamePointsPayload(state.isStoneActive(), state.getFlamePoints());
-        if (!payload.equals(LAST_SYNCED_POINTS.get(player.getUUID()))) {
-            PacketDistributor.sendToPlayer(player, payload);
-            LAST_SYNCED_POINTS.put(player.getUUID(), payload);
+        SyncFlamePointsPayload lastSynced = LAST_SYNCED_POINTS.get(player.getUUID());
+        if (lastSynced != null && lastSynced.stoneActive() == state.isStoneActive()
+                && lastSynced.flamePoints() == state.getFlamePoints()) {
+            return;
         }
+        SyncFlamePointsPayload payload = new SyncFlamePointsPayload(state.isStoneActive(), state.getFlamePoints());
+        PacketDistributor.sendToPlayer(player, payload);
+        LAST_SYNCED_POINTS.put(player.getUUID(), payload);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

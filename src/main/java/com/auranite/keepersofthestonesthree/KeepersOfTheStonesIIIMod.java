@@ -83,6 +83,9 @@ public class KeepersOfTheStonesIIIMod {
 
     @SubscribeEvent
     public void tick(ServerTickEvent.Post event) {
+        if (workQueue.isEmpty()) {
+            return;
+        }
         List<Tuple<Runnable, Integer>> actions = new ArrayList<>();
         workQueue.forEach(work -> {
             work.setB(work.getB() - 1);

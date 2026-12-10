@@ -83,17 +83,11 @@ public class FireStoneCuriosHandler {
         }
 
         CompoundTag data = serverPlayer.getPersistentData();
-        boolean hasStoneEquipped = hasFireStoneEquipped(serverPlayer);
         boolean hasOriginalArmorSaved = data.contains(TAG_ORIGINAL_ARMOR);
+        Collection<ItemEntity> drops = event.getDrops();
 
-        if (hasFireArmorEquipped(serverPlayer)) {
-            Collection<ItemEntity> droppedItems = event.getDrops();
-            droppedItems.removeIf(item -> isFireArmor(item.getItem()));
-        }
-
-        if (hasStoneEquipped) {
-            dropFireStone(serverPlayer, event.getDrops());
-        }
+        drops.removeIf(item -> isFireArmor(item.getItem()) || item.getItem().is(Kots3Items.FIRE_SWORD.get()));
+        dropFireStone(serverPlayer, drops);
 
         if (hasOriginalArmorSaved) {
             CompoundTag armorTag = data.getCompound(TAG_ORIGINAL_ARMOR);
@@ -104,18 +98,22 @@ public class FireStoneCuriosHandler {
                     if (!originalStack.isEmpty()) {
                         ItemEntity itemEntity = new ItemEntity(
                                 serverPlayer.level(),
-                                serverPlayer.getX() + (Math.random() - 0.5) * 0.5,
+                                serverPlayer.getX() + (serverPlayer.getRandom().nextDouble() - 0.5) * 0.5,
                                 serverPlayer.getY() + 0.5,
-                                serverPlayer.getZ() + (Math.random() - 0.5) * 0.5,
+                                serverPlayer.getZ() + (serverPlayer.getRandom().nextDouble() - 0.5) * 0.5,
                                 originalStack
                         );
-                        event.getDrops().add(itemEntity);
+                        drops.add(itemEntity);
                     }
                 }
             }
         }
 
         removeFireArmorFromSlots(serverPlayer);
+        removeFireSword(serverPlayer);
+        // The saved armor has become drops; it must not be restored again after respawning.
+        data.remove(TAG_ORIGINAL_ARMOR);
+        data.remove(TAG_FIRE_SET_GRANTED);
     }
 
     private void dropFireStone(ServerPlayer player, Collection<ItemEntity> drops) {
@@ -153,22 +151,23 @@ public class FireStoneCuriosHandler {
 
     @SubscribeEvent
     public void onPlayerClone(PlayerEvent.Clone event) {
-        if (!event.getOriginal().level().isClientSide && event.isWasDeath() && event.getOriginal() instanceof ServerPlayer oldPlayer) {
-            ServerPlayer newPlayer = (ServerPlayer) event.getEntity();
+        if (!(event.getOriginal() instanceof ServerPlayer oldPlayer)
+                || !(event.getEntity() instanceof ServerPlayer newPlayer)) {
+            return;
+        }
+        CompoundTag oldData = oldPlayer.getPersistentData();
+        CompoundTag newData = newPlayer.getPersistentData();
+        newData.remove(TAG_ORIGINAL_ARMOR);
+        newData.remove(TAG_FIRE_SET_GRANTED);
 
-            CompoundTag oldData = oldPlayer.getPersistentData();
-            CompoundTag newData = newPlayer.getPersistentData();
-
-            if (oldData.contains(TAG_ORIGINAL_ARMOR)) {
-                newData.put(TAG_ORIGINAL_ARMOR, oldData.getCompound(TAG_ORIGINAL_ARMOR).copy());
-            }
-            if (oldData.contains(TAG_FIRE_SET_GRANTED)) {
-                newData.putBoolean(TAG_FIRE_SET_GRANTED, oldData.getBoolean(TAG_FIRE_SET_GRANTED));
-            }
-
-            if (oldPlayer.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
-                return;
-            }
+        if (event.isWasDeath() && !oldPlayer.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
+            return;
+        }
+        if (oldData.contains(TAG_ORIGINAL_ARMOR)) {
+            newData.put(TAG_ORIGINAL_ARMOR, oldData.getCompound(TAG_ORIGINAL_ARMOR).copy());
+        }
+        if (oldData.contains(TAG_FIRE_SET_GRANTED)) {
+            newData.putBoolean(TAG_FIRE_SET_GRANTED, oldData.getBoolean(TAG_FIRE_SET_GRANTED));
         }
     }
 
@@ -192,6 +191,9 @@ public class FireStoneCuriosHandler {
             } else if (!hasStoneFlag) {
                 grantFireSet(serverPlayer);
             }
+        } else {
+            // Reconcile old saves once; ordinary ticks only need to process an equipped set.
+            removeFireSet(serverPlayer);
         }
     }
 
@@ -199,8 +201,7 @@ public class FireStoneCuriosHandler {
 
     @SubscribeEvent
     public void onPlayerTick(PlayerTickEvent.Post event) {
-        Player player = event.getEntity();
-        if (player.level().isClientSide || !(player instanceof ServerPlayer serverPlayer)) {
+        if (!(event.getEntity() instanceof ServerPlayer serverPlayer) || !serverPlayer.isAlive()) {
             return;
         }
 
@@ -208,7 +209,8 @@ public class FireStoneCuriosHandler {
 
         if (hasStoneEquipped) {
             grantFireSet(serverPlayer);
-        } else {
+        } else if (serverPlayer.getPersistentData().getBoolean(TAG_FIRE_SET_GRANTED)
+                || serverPlayer.getPersistentData().contains(TAG_ORIGINAL_ARMOR)) {
             removeFireSet(serverPlayer);
         }
     }
@@ -247,10 +249,6 @@ public class FireStoneCuriosHandler {
     }
 
     private void saveOriginalArmor(ServerPlayer player) {
-        if (hasFireArmorEquipped(player)) {
-            return;
-        }
-
         CompoundTag armorTag = new CompoundTag();
         for (int i = 0; i < SLOT_NAMES.length; i++) {
             ItemStack originalStack = player.getItemBySlot(ARMOR_SLOTS[i]);
@@ -328,9 +326,12 @@ public class FireStoneCuriosHandler {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() == Kots3Items.FIRE_SWORD.get()) {
                 player.getInventory().setItem(i, ItemStack.EMPTY);
-                break;
             }
         }
+    }
+
+    public static boolean hasFireSetGranted(ServerPlayer player) {
+        return player.getPersistentData().getBoolean(TAG_FIRE_SET_GRANTED);
     }
 
     public static boolean hasFireStoneEquipped(ServerPlayer player) {

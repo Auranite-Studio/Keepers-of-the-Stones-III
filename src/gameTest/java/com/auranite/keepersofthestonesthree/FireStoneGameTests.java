@@ -10,6 +10,7 @@ import com.auranite.keepersofthestonesthree.event.FireStoneAbilityHandler;
 import com.auranite.keepersofthestonesthree.event.FireStoneCuriosHandler;
 import com.auranite.keepersofthestonesthree.item.Kots3Items;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -19,16 +20,28 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -38,6 +51,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import top.theillusivec4.curios.api.CuriosApi;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.UUID;
 
 @GameTestHolder("kots")
@@ -252,6 +266,195 @@ public class FireStoneGameTests {
             helper.assertTrue(FireStoneAbilityHandler.tryUseFlameTongue(player), "ability should activate in the Nether");
             helper.assertLivingEntityHasMobEffect(player, Kots3Effects.BURNER, 1);
             helper.assertValueEqual(player.getEffect(Kots3Effects.BURNER).getDuration(), 200, "Burner duration in the Nether");
+            helper.succeed();
+        } finally {
+            removePlayer(player);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "fire_stone")
+    public static void heatSearchCrossesChunkAndSectionBoundaries(GameTestHelper helper) {
+        ServerPlayer player = createPlayer(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos center = player.blockPosition();
+        center = new BlockPos((center.getX() & ~15) + 15, (center.getY() & ~15) + 15, (center.getZ() & ~15) + 15);
+        BlockPos heat = center.offset(1, 1, 1);
+        BlockState original = level.getBlockState(heat);
+        try {
+            player.setPos(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5);
+            level.setBlockAndUpdate(heat, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
+            helper.assertTrue(FireStoneAbilityHandler.tryUseFlameTongue(player), "ability should activate");
+            helper.assertLivingEntityHasMobEffect(player, Kots3Effects.BURNER, 0);
+            player.tickCount = 20;
+            level.setBlockAndUpdate(heat, Blocks.CAMPFIRE.defaultBlockState());
+            HANDLER.onPlayerTick(new PlayerTickEvent.Post(player));
+            helper.assertLivingEntityHasMobEffect(player, Kots3Effects.BURNER, 1);
+            level.setBlockAndUpdate(heat, Blocks.AIR.defaultBlockState());
+            HANDLER.onPlayerTick(new PlayerTickEvent.Post(player));
+            helper.assertLivingEntityHasMobEffect(player, Kots3Effects.BURNER, 0);
+            level.setBlockAndUpdate(heat, Blocks.LAVA.defaultBlockState());
+            HANDLER.onPlayerTick(new PlayerTickEvent.Post(player));
+            helper.assertLivingEntityHasMobEffect(player, Kots3Effects.BURNER, 1);
+            helper.succeed();
+        } finally {
+            level.setBlockAndUpdate(heat, original);
+            removePlayer(player);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "fire_stone")
+    public static void deathDropsOriginalArmorOnlyOnce(GameTestHelper helper) {
+        ServerPlayer player = createPlayer(helper);
+        ServerPlayer clone = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "Kots-Clone-Test"));
+        FireStoneCuriosHandler equipment = new FireStoneCuriosHandler();
+        GameRules.BooleanValue keepInventory = helper.getLevel().getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        boolean originalRule = keepInventory.get();
+        try {
+            keepInventory.set(false, helper.getLevel().getServer());
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            equipment.onPlayerTick(new PlayerTickEvent.Post(player));
+            // By LivingDropsEvent the inventory may already have been emptied by vanilla.
+            List<ItemEntity> drops = new ArrayList<>();
+            drops.add(new ItemEntity(helper.getLevel(), player.getX(), player.getY(), player.getZ(),
+                    player.getItemBySlot(EquipmentSlot.HEAD).copy()));
+            drops.add(new ItemEntity(helper.getLevel(), player.getX(), player.getY(), player.getZ(),
+                    new ItemStack(Kots3Items.FIRE_SWORD.get())));
+            player.getInventory().clearContent();
+            LivingDropsEvent event = new LivingDropsEvent(player, player.damageSources().generic(), drops, false);
+            equipment.onPlayerDeath(event);
+            helper.assertValueEqual(drops.stream().filter(item -> item.getItem().is(Items.IRON_HELMET)).count(),
+                    1L, "original helmet drop count");
+            helper.assertValueEqual(drops.stream().filter(item -> item.getItem().is(Kots3Items.FIRE_STONE.get())).count(),
+                    1L, "fire stone drop count");
+            helper.assertValueEqual(drops.size(), 2, "only the original helmet and stone should drop");
+            helper.assertFalse(player.getPersistentData().contains("Kots3OriginalArmor"), "dropped armor must leave saved state");
+            equipment.onPlayerDeath(event);
+            helper.assertValueEqual(drops.size(), 2, "repeated cleanup must not duplicate drops");
+            equipment.onPlayerClone(new PlayerEvent.Clone(clone, player, true));
+            equipment.onPlayerTick(new PlayerTickEvent.Post(clone));
+            helper.assertTrue(clone.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "respawning must not duplicate the dropped helmet");
+            helper.assertFalse(clone.getPersistentData().contains("Kots3FireSetGranted"), "respawn should not retain the granted flag");
+            helper.succeed();
+        } finally {
+            keepInventory.set(originalRule, helper.getLevel().getServer());
+            removePlayer(player);
+            removePlayer(clone);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "fire_stone")
+    public static void cloningPreservesArmorWhenInventoryIsKeptOrPlayerReturnsFromEnd(GameTestHelper helper) {
+        ServerPlayer player = createPlayer(helper);
+        ServerPlayer clone = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "Kots-Clone-Test"));
+        FireStoneCuriosHandler equipment = new FireStoneCuriosHandler();
+        GameRules.BooleanValue keepInventory = helper.getLevel().getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        boolean originalRule = keepInventory.get();
+        try {
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            equipment.onPlayerTick(new PlayerTickEvent.Post(player));
+            for (boolean wasDeath : new boolean[]{true, false}) {
+                keepInventory.set(wasDeath, helper.getLevel().getServer());
+                if (wasDeath) {
+                    List<ItemEntity> drops = new ArrayList<>();
+                    equipment.onPlayerDeath(new LivingDropsEvent(player, player.damageSources().generic(), drops, false));
+                    helper.assertTrue(drops.isEmpty(), "keepInventory should preserve the equipment without drops");
+                    helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).is(Kots3Items.FIRE_ARMOR_HELMET.get()),
+                            "keepInventory should preserve equipped fire armor");
+                }
+                equipment.onPlayerClone(new PlayerEvent.Clone(clone, player, wasDeath));
+                clone.setItemSlot(EquipmentSlot.HEAD, player.getItemBySlot(EquipmentSlot.HEAD).copy());
+                helper.assertTrue(clone.getPersistentData().getBoolean("Kots3FireSetGranted"), "clone should retain equipment state");
+                equipment.onPlayerTick(new PlayerTickEvent.Post(clone));
+                helper.assertTrue(clone.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET),
+                        "removing the stone after cloning should restore the original helmet");
+                helper.assertTrue(player.getPersistentData().contains("Kots3OriginalArmor"), "clone state must be an independent copy");
+            }
+            helper.succeed();
+        } finally {
+            keepInventory.set(originalRule, helper.getLevel().getServer());
+            removePlayer(player);
+            removePlayer(clone);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "fire_stone")
+    public static void removingStoneCleansAllSwordsAndLoginRepairsStaleEquipment(GameTestHelper helper) {
+        ServerPlayer player = createPlayer(helper);
+        FireStoneCuriosHandler equipment = new FireStoneCuriosHandler();
+        try {
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            equipment.onPlayerTick(new PlayerTickEvent.Post(player));
+            player.getInventory().setItem(8, new ItemStack(Kots3Items.FIRE_SWORD.get()));
+            player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Kots3Items.FIRE_SWORD.get()));
+            CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("stone").orElseThrow()
+                    .getStacks().setStackInSlot(0, ItemStack.EMPTY);
+            equipment.onPlayerTick(new PlayerTickEvent.Post(player));
+            helper.assertValueEqual(player.getInventory().countItem(Kots3Items.FIRE_SWORD.get()), 0, "all swords should be removed");
+            helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "original helmet should be restored");
+            equipment.onPlayerTick(new PlayerTickEvent.Post(player));
+            helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "repeated inactive ticks should preserve ordinary armor");
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Kots3Items.FIRE_ARMOR_HELMET.get()));
+            player.getInventory().setItem(8, new ItemStack(Kots3Items.FIRE_SWORD.get()));
+            equipment.onPlayerLogin(new PlayerEvent.PlayerLoggedInEvent(player));
+            helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "login should remove stale fire armor");
+            helper.assertValueEqual(player.getInventory().countItem(Kots3Items.FIRE_SWORD.get()), 0, "login should remove stale swords");
+            helper.succeed();
+        } finally {
+            removePlayer(player);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "fire_stone")
+    public static void equipmentCreatedWithoutGrantIsRemovedWhenNoStoneIsEquipped(GameTestHelper helper) {
+        ServerPlayer player = createPlayer(helper);
+        try {
+            ItemStack sword = player.getMainHandItem();
+            ItemStack helmet = new ItemStack(Kots3Items.FIRE_ARMOR_HELMET.get());
+            ItemStack storedBoots = new ItemStack(Kots3Items.FIRE_ARMOR_BOOTS.get());
+            player.setItemSlot(EquipmentSlot.HEAD, helmet);
+            player.getInventory().setItem(8, storedBoots);
+            sword.getItem().inventoryTick(sword, player.level(), player, 0, true);
+            helmet.getItem().inventoryTick(helmet, player.level(), player, 0, false);
+            helper.assertFalse(sword.isEmpty(), "a sword with an equipped stone should remain available");
+            helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD) == helmet, "armor with an equipped stone should remain equipped");
+            CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("stone").orElseThrow()
+                    .getStacks().setStackInSlot(0, ItemStack.EMPTY);
+            sword.getItem().inventoryTick(sword, player.level(), player, 0, true);
+            helmet.getItem().inventoryTick(helmet, player.level(), player, 0, false);
+            storedBoots.getItem().inventoryTick(storedBoots, player.level(), player, 8, false);
+            helper.assertTrue(sword.isEmpty(), "a sword created without a grant should disappear without the stone");
+            helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "untracked equipped fire armor should be removed");
+            helper.assertFalse(storedBoots.isEmpty(), "unequipped fire armor should remain in inventory");
+            helper.succeed();
+        } finally {
+            removePlayer(player);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "fire_stone")
+    public static void swordCannotBeTossedOrPlacedInExternalContainers(GameTestHelper helper) {
+        ServerPlayer player = createPlayer(helper);
+        FireStoneCuriosHandler equipment = new FireStoneCuriosHandler();
+        try {
+            ItemStack sword = player.getMainHandItem().copy();
+            player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            ItemEntity dropped = new ItemEntity(helper.getLevel(), player.getX(), player.getY(), player.getZ(), sword);
+            ItemTossEvent toss = new ItemTossEvent(dropped, player);
+            equipment.onItemToss(toss);
+            helper.assertTrue(toss.isCanceled(), "sword toss should be cancelled");
+            helper.assertValueEqual(player.getInventory().countItem(Kots3Items.FIRE_SWORD.get()), 1, "tossed sword should return to inventory");
+            sword = new ItemStack(Kots3Items.FIRE_SWORD.get());
+            helper.assertFalse(new Slot(new SimpleContainer(1), 0, 0, 0).mayPlace(sword), "external container should reject the sword");
+            helper.assertTrue(new Slot(player.getInventory(), 0, 0, 0).mayPlace(sword), "player inventory should accept the sword");
+            player.setItemSlot(EquipmentSlot.MAINHAND, sword);
+            PlayerInteractEvent.EntityInteract frame = new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND,
+                    new ItemFrame(helper.getLevel(), player.blockPosition(), Direction.NORTH));
+            equipment.onEntityInteract(frame);
+            helper.assertTrue(frame.isCanceled(), "item frame should reject the sword");
+            PlayerInteractEvent.EntityInteract stand = new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND,
+                    new ArmorStand(helper.getLevel(), player.getX(), player.getY(), player.getZ()));
+            equipment.onEntityInteract(stand);
+            helper.assertTrue(stand.isCanceled(), "armor stand should reject the sword");
             helper.succeed();
         } finally {
             removePlayer(player);

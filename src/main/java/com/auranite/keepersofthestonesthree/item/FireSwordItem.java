@@ -1,6 +1,7 @@
 package com.auranite.keepersofthestonesthree.item;
 
 import com.auranite.keepersofthestonesthree.event.FireStoneAbilityHandler;
+import com.auranite.keepersofthestonesthree.event.FireStoneCuriosHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -93,8 +94,12 @@ public class FireSwordItem extends SwordItem {
     }
 
     @Override
-    public void inventoryTick(ItemStack itemstack, Level world, Entity entity, int slot, boolean selected) {
-        super.inventoryTick(itemstack, world, entity, slot, selected);
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        super.inventoryTick(stack, level, entity, slot, selected);
+        if (entity instanceof ServerPlayer player && !FireStoneCuriosHandler.hasFireSetGranted(player)
+                && !FireStoneCuriosHandler.hasFireStoneEquipped(player)) {
+            stack.setCount(0);
+        }
     }
 
     @Override
