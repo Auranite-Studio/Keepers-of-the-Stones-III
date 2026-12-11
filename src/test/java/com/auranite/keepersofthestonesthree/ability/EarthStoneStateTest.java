@@ -16,14 +16,17 @@ class EarthStoneStateTest {
     }
 
     @Test
-    void criticalHitsAndStunsShareAnExactTwelveSecondCooldown() {
+    void criticalHitsAndStunsShareAnExactFifteenSecondCooldown() {
         EarthStoneState state = new EarthStoneState(true, 0, 0, false);
         assertTrue(state.grantCrushing(100));
+        assertEquals(400, state.getNextCrushingTick());
         assertFalse(state.grantCrushing(100));
-        assertFalse(state.grantCrushing(339));
-        assertTrue(state.grantCrushing(340));
+        assertFalse(state.grantCrushing(340));
+        assertFalse(state.grantCrushing(399));
+        assertEquals(400, state.getNextCrushingTick());
+        assertTrue(state.grantCrushing(400));
         assertEquals(2, state.getCrushingStacks());
-        assertEquals(580, state.getNextCrushingTick());
+        assertEquals(700, state.getNextCrushingTick());
     }
 
     @Test

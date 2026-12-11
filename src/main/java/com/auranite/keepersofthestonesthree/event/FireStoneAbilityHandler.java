@@ -111,7 +111,6 @@ public class FireStoneAbilityHandler {
             return false;
         }
         if (!state.startFlameTongue(FireSwordItem.BASE_ATTACK_DAMAGE)) {
-            player.displayClientMessage(Component.translatable("message.kots.flame_points_required", FireStoneState.FLAME_COST), true);
             return false;
         }
         saveState(player, state);

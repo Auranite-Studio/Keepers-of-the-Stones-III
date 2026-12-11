@@ -19,11 +19,12 @@ import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 
 @EventBusSubscriber(modid = "kots")
 public class AirRapierItem extends SwordItem {
-    public static final float BASE_ATTACK_DAMAGE = 8.0F;
+    public static final float BASE_ATTACK_DAMAGE = 6.0F;
+    public static final float BASE_ATTACK_SPEED = 2.0F;
 
     public AirRapierItem() {
         super(Tiers.NETHERITE, new Item.Properties().attributes(SwordItem.createAttributes(
-                Tiers.NETHERITE, BASE_ATTACK_DAMAGE - Tiers.NETHERITE.getAttackDamageBonus(), -2.4F)));
+                Tiers.NETHERITE, BASE_ATTACK_DAMAGE - 1.0F - Tiers.NETHERITE.getAttackDamageBonus(), BASE_ATTACK_SPEED - 4.0F)));
     }
 
     @SubscribeEvent

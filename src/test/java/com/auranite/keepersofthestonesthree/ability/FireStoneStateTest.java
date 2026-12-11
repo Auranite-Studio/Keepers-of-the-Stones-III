@@ -48,17 +48,18 @@ class FireStoneStateTest {
     @Test
     void abilityDeliversExactlyThreePulsesIncludingTheLastTick() {
         FireStoneState state = activateStone();
-        assertTrue(state.startFlameTongue(8));
+        assertTrue(state.startFlameTongue(9));
         List<Integer> pulses = new ArrayList<>();
         float totalDamage = 0;
         for (int tick = 1; tick <= 80; tick++) {
             if (state.tickAbility()) {
                 pulses.add(tick);
+                assertEquals(16.2F, state.getAbilityDamage(), 0.0001F);
                 totalDamage += state.getAbilityDamage();
             }
         }
         assertEquals(List.of(20, 40, 60), pulses);
-        assertEquals(8 * 4.8F, totalDamage, 0.0001F);
+        assertEquals(48.6F, totalDamage, 0.0001F);
         assertFalse(state.isAbilityActive());
         assertEquals(0, state.getFlamePoints());
     }
@@ -68,13 +69,13 @@ class FireStoneStateTest {
         FireStoneState state = activateStone();
         state.recordFireResonance();
         state.recordFireResonance();
-        assertTrue(state.startFlameTongue(8));
+        assertTrue(state.startFlameTongue(9));
         for (int tick = 0; tick < 10; tick++) {
             state.tickAbility();
         }
         assertFalse(state.startFlameTongue(16));
         assertEquals(4, state.getFlamePoints());
-        assertEquals(12.8F, state.getAbilityDamage(), 0.0001F);
+        assertEquals(16.2F, state.getAbilityDamage(), 0.0001F);
         int pulses = 0;
         for (int tick = 0; tick < 50; tick++) {
             if (state.tickAbility()) pulses++;

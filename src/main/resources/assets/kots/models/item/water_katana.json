@@ -1,0 +1,7 @@
+{
+  "parent": "kots:custom/water_katana",
+  "textures": {
+    "0": "kots:block/water_katana",
+    "particle": "kots:item/water_katana"
+  }
+}

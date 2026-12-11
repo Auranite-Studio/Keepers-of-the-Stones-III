@@ -6,7 +6,7 @@ public final class FireStoneState {
     public static final int BURNING_HIT_COOLDOWN = 60;
     public static final int ABILITY_DURATION = 60;
     public static final int DAMAGE_INTERVAL = 20;
-    public static final float DAMAGE_MULTIPLIER = 1.6F;
+    public static final float DAMAGE_MULTIPLIER = 1.8F;
 
     private boolean stoneActive;
     private int flamePoints;

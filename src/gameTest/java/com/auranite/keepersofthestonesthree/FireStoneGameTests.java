@@ -24,7 +24,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -122,6 +124,24 @@ public class FireStoneGameTests {
     }
 
     @GameTest(template = "empty", batch = "fire_stone")
+    public static void elementalWeaponsHaveTheRequestedDamageAndAttackSpeed(GameTestHelper helper) {
+        var weapons = List.of(Kots3Items.FIRE_SWORD.get(), Kots3Items.AIR_RAPIER.get(), Kots3Items.EARTH_HAMMER.get(), Kots3Items.WATER_KATANA.get());
+        double[] damage = {9.0, 6.0, 12.0, 9.0};
+        double[] speed = {1.6, 2.0, 0.9, 1.6};
+        for (int index = 0; index < weapons.size(); index++) {
+            ItemStack stack = new ItemStack(weapons.get(index));
+            AttributeMap attributes = new AttributeMap(Player.createAttributes().build());
+            stack.forEachModifier(EquipmentSlot.MAINHAND,
+                    (attribute, modifier) -> attributes.getInstance(attribute).addTransientModifier(modifier));
+            helper.assertTrue(Math.abs(attributes.getValue(Attributes.ATTACK_DAMAGE) - damage[index]) < 0.0001,
+                    stack.getDescriptionId() + " equipped damage must include the player's base damage exactly once");
+            helper.assertTrue(Math.abs(attributes.getValue(Attributes.ATTACK_SPEED) - speed[index]) < 0.0001,
+                    stack.getDescriptionId() + " equipped attack speed");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "fire_stone")
     public static void burningHitsAndBothResonancePathsAwardPoints(GameTestHelper helper) {
         ServerPlayer player = createPlayer(helper);
         try {
@@ -159,9 +179,9 @@ public class FireStoneGameTests {
                 target.invulnerableTime = 0;
                 HANDLER.onPlayerTick(new PlayerTickEvent.Post(player));
             }
-            float expectedDamage = 8 * 4.8F * 1.10F * 0.80F;
+            float expectedDamage = 9 * 5.4F * 1.10F * 0.80F;
             helper.assertTrue(Math.abs((200 - target.getHealth()) - expectedDamage) < 0.001F,
-                    "Expected three pulses with +10% fire damage and the target's 20% resistance; damage was "
+                    "Expected three 180% pulses from a 9-damage sword with +10% fire damage and the target's 20% resistance; damage was "
                             + (200 - target.getHealth()));
             helper.assertValueEqual(ElementDamageHandler.getElementPoints(target, ElementType.PHYSICAL), 0, "stream physical RP");
             helper.assertValueEqual(ElementDamageHandler.getElementPoints(target, ElementType.FIRE), 0, "stream fire RP");

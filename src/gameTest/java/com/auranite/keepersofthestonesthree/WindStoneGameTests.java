@@ -95,7 +95,7 @@ public class WindStoneGameTests {
         helper.assertValueEqual(stages.stream().map(stage -> stage.element()).toList(),
                 List.of(ElementType.PHYSICAL, ElementType.PHYSICAL, ElementType.WIND, ElementType.WIND), "stage elements");
         helper.assertValueEqual(stages.stream().map(stage -> stage.accumulation()).toList(),
-                List.of(2.0F, 3.0F, 5.0F, 15.0F), "stage RP");
+                List.of(2.0F, 3.0F, 5.0F, 10.0F), "stage RP");
         ServerPlayer player = createPlayer(helper);
         try {
             Villager target = createTarget(helper);
@@ -106,8 +106,8 @@ public class WindStoneGameTests {
                         stage < 3 ? 0 : 0.4, "buildup after stage " + stage);
             }
             helper.assertValueEqual(ElementDamageHandler.getElementPoints(target, ElementType.PHYSICAL), 5, "physical RP");
-            helper.assertValueEqual(ElementDamageHandler.getElementPoints(target, ElementType.WIND), 26,
-                    "5 RP on the triggering hit, then 15 * 1.4 = 21 RP");
+            helper.assertValueEqual(ElementDamageHandler.getElementPoints(target, ElementType.WIND), 19,
+                    "5 RP on the triggering hit, then 10 * 1.4 = 14 RP");
             helper.succeed();
         } finally {
             removePlayer(player);
@@ -197,7 +197,7 @@ public class WindStoneGameTests {
             player.getAttribute(AbloomModAttributes.WIND_RESIST_MOD).setBaseValue(0.6);
             target.getAttribute(AbloomModAttributes.WIND_RESIST_MOD).setBaseValue(0.25);
             helper.assertTrue(WindStoneAbilityHandler.tryUseWindGust(player), "gust should activate");
-            assertClose(helper, 200 - target.getHealth(), 8 * 2 * 1.2 * 0.75, "gust damage using target resistance");
+            assertClose(helper, 200 - target.getHealth(), 6 * 2.4 * 1.2 * 0.75, "240% gust damage from a 6-damage rapier using target resistance");
             helper.assertTrue(target.getDeltaMovement().z > 0, "gust should push the target away");
             helper.assertValueEqual(ElementDamageHandler.getElementPoints(target, ElementType.WIND), 0, "gust wind RP");
             helper.assertValueEqual(ElementDamageHandler.getElementPoints(target, ElementType.PHYSICAL), 0, "gust physical RP");

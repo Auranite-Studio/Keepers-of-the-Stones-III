@@ -4,7 +4,7 @@ package com.auranite.keepersofthestonesthree.ability;
 public final class WindStoneState {
     public static final int BUILDUP_DURATION = 60;
     public static final int GUST_COOLDOWN = 140;
-    public static final float DAMAGE_MULTIPLIER = 2.0F;
+    public static final float DAMAGE_MULTIPLIER = 2.4F;
 
     private boolean stoneActive;
     private long buildupUntilTick;

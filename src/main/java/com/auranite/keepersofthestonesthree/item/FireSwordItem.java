@@ -26,7 +26,8 @@ import net.minecraft.core.component.DataComponents;
 
 @EventBusSubscriber
 public class FireSwordItem extends SwordItem {
-    public static final float BASE_ATTACK_DAMAGE = 8.0F;
+    public static final float BASE_ATTACK_DAMAGE = 9.0F;
+    public static final float BASE_ATTACK_SPEED = 1.6F;
     private static final Tier TOOL_TIER = new Tier() {
         @Override
         public int getUses() {
@@ -60,7 +61,8 @@ public class FireSwordItem extends SwordItem {
     };
 
     public FireSwordItem() {
-        super(TOOL_TIER, new Item.Properties().attributes(SwordItem.createAttributes(TOOL_TIER, BASE_ATTACK_DAMAGE, -2.4f)).fireResistant());
+        super(TOOL_TIER, new Item.Properties().attributes(SwordItem.createAttributes(
+                TOOL_TIER, BASE_ATTACK_DAMAGE - 1.0F, BASE_ATTACK_SPEED - 4.0F)).fireResistant());
     }
 
     @SubscribeEvent

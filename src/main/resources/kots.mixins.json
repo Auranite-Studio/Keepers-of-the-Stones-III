@@ -15,7 +15,8 @@
     "EarthCriticalHitMixin",
     "EarthResonanceMixin",
     "EarthquakeResistanceMixin",
-    "EarthquakeDamageDisplayMixin"
+    "EarthquakeDamageDisplayMixin",
+    "WaterResonanceMixin"
   ],
   "injectors": {
     "defaultRequire": 1

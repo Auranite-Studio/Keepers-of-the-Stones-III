@@ -2,8 +2,8 @@ package com.auranite.keepersofthestonesthree.ability;
 
 /** Server-owned charges and a separately paid enhancement for the next fourth hammer hit. */
 public final class EarthStoneState {
-    public static final int CRUSHING_COOLDOWN = 240;
-    public static final float EARTHQUAKE_MULTIPLIER = 5.0F;
+    public static final int CRUSHING_COOLDOWN = 300;
+    public static final float EARTHQUAKE_MULTIPLIER = 3.2F;
     public static final double EARTHQUAKE_RADIUS = 8.0;
 
     private boolean stoneActive;
