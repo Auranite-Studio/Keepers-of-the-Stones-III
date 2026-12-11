@@ -245,6 +245,11 @@ public class EarthStoneAbilityHandler {
         return damage != null && damage.target() == target && damage.attacker() == attacker;
     }
 
+    public static boolean isApplyingEarthquake(LivingEntity target) {
+        QuakeDamage damage = QUAKE_DAMAGE.get();
+        return damage != null && damage.target() == target;
+    }
+
     private static void emitEarthquake(ServerPlayer player) {
         var level = player.serverLevel();
         Vec3 center = player.position();

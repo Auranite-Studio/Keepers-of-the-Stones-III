@@ -284,6 +284,7 @@ public class EarthStoneGameTests {
         try {
             Villager target = createTarget(helper, player, 0, 0, 3);
             Villager nearby = createTarget(helper, player, 6, 0, 0);
+            nearby.getAttribute(AbloomModAttributes.EARTH_RESIST_MOD).setBaseValue(0.25);
             grantByStun(player, target);
             helper.assertTrue(EarthStoneAbilityHandler.tryToggleEarthquake(player), "prepare quake");
             try (var observer = new DamageNumberObserver(player, target, nearby)) {
@@ -297,8 +298,11 @@ public class EarthStoneGameTests {
                 helper.assertFalse(quakeNumber.isCrit(), "noncritical earthquake number");
                 helper.assertValueEqual(observer.packets.stream().filter(packet -> packet.entityId() == nearby.getId()).count(),
                         1L, "nearby target gets exactly one earthquake number");
+                var nearbyNumber = observer.packets.stream().filter(packet -> packet.entityId() == nearby.getId()).findFirst().orElseThrow();
+                assertClose(helper, nearbyNumber.damage(), 30, "nearby earthquake number includes target resistance");
+                assertClose(helper, nearbyNumber.resistancePercent(), 25, "nearby earthquake number resistance metadata");
                 assertClose(helper, 1000 - target.getHealth(), 43.6, "display fix preserves primary target health damage");
-                assertClose(helper, 1000 - nearby.getHealth(), 40, "display fix preserves nearby target health damage");
+                assertClose(helper, 1000 - nearby.getHealth(), 30, "display fix preserves nearby target health damage");
                 hit(player, target);
                 helper.assertValueEqual(observer.packets.size(), 3, "ordinary damage still respects display cooldown after quake");
             }
@@ -478,8 +482,13 @@ public class EarthStoneGameTests {
             };
             // The fourth weapon hit has already rolled before Post; only the separate wave is critical.
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, enableQuakeCritical);
-            try {
+            try (var observer = new DamageNumberObserver(player, target, nearby)) {
                 hit(player, target);
+                var quakeNumber = observer.packets.stream().filter(packet -> packet.entityId() == target.getId()).toList();
+                helper.assertValueEqual(quakeNumber.size(), 1, "critical quake number survives the ordinary hit display cooldown");
+                assertClose(helper, quakeNumber.getFirst().damage(), 40 * 2.8, "critical quake number damage");
+                helper.assertTrue(quakeNumber.getFirst().isCrit(), "critical quake number flag");
+                helper.assertFalse(quakeNumber.getFirst().isMultiCrit(), "single critical quake number flag");
             } finally {
                 NeoForge.EVENT_BUS.unregister(enableQuakeCritical);
             }

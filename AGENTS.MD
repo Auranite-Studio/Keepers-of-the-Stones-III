@@ -48,7 +48,7 @@
 | `item/EarthHammerItem.java`, `item/EarthArmorItem.java` | Земляной молот, подготовка способности по ПКМ и земляная броня. |
 | `ability/EarthStoneState.java`, `event/EarthStoneAbilityHandler.java` | Стаки Крушения, общий интервал получения 12 секунд, подготовка четвёртого удара, землетрясение и бонусы окружения. |
 | `network/SyncCrushingPayload.java`, `client/CrushingOverlay.java` | Синхронизация стаков и подготовки земли; прозрачный значок стихии над хотбаром без фона/текста/чисел: серый без стаков, цветной со стаком, золотая окантовка по контуру символа при подготовке. Три PNG находятся в `textures/gui/earth_element*.png`. |
-| `mixin/EarthDamageMixin.java`, `EarthCriticalHitMixin.java`, `AbloomCritResultAccessor.java`, `EarthResonanceMixin.java`, `EarthquakeResistanceMixin.java` | Фактические этапы и криты Abloom, успешное наложение Оглушения и сопротивление цели для землетрясения. |
+| `mixin/EarthDamageMixin.java`, `EarthCriticalHitMixin.java`, `AbloomCritResultAccessor.java`, `EarthResonanceMixin.java`, `EarthquakeResistanceMixin.java`, `EarthquakeDamageDisplayMixin.java` | Фактические этапы и криты Abloom, успешное наложение Оглушения, сопротивление цели и отдельное число урона землетрясения без подавления обычным попаданием. |
 
 Основные ресурсы находятся в `src/main/resources/`:
 

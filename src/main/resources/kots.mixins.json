@@ -14,7 +14,8 @@
     "AbloomCritResultAccessor",
     "EarthCriticalHitMixin",
     "EarthResonanceMixin",
-    "EarthquakeResistanceMixin"
+    "EarthquakeResistanceMixin",
+    "EarthquakeDamageDisplayMixin"
   ],
   "injectors": {
     "defaultRequire": 1
