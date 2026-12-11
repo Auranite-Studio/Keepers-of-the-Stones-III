@@ -12,7 +12,7 @@
     },
     "2": {
       "element": "PHYSICAL",
-      "accumulation_multiplier": 3.0,
+      "accumulation_multiplier": 4.0,
       "damage_multiplier": 0.8
     },
     "3": {
@@ -22,7 +22,7 @@
     },
     "4": {
       "element": "EARTH",
-      "accumulation_multiplier": 7.0,
+      "accumulation_multiplier": 6.0,
       "damage_multiplier": 1.2
     }
   }

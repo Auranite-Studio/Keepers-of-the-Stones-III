@@ -32,7 +32,7 @@
 | --- | --- |
 | `java/.../item/Kots3Items.java` | Регистрация камня, оружия и четырёх частей брони. |
 | `java/.../item/Kots3Tabs.java` | Камень в творческой вкладке. |
-| `java/.../item/IceBladeItem.java` | Характеристики оружия, ПКМ, подсказки и удаление оружия без камня. |
+| `java/.../item/IceBladeItem.java` | Характеристики оружия, ПКМ и удаление оружия без камня. |
 | `java/.../item/IceArmorItem.java` | Материал, четыре части брони и очистка надетой брони без камня. |
 | `java/.../event/ElementalStoneCuriosHandler.java` | Подключение комплекта к общему управлению экипировкой. |
 | `java/.../ability/IceStoneState.java` | Состояние способности без зависимостей от Minecraft. |
@@ -61,7 +61,7 @@ public static final DeferredItem<Item> ICE_ARMOR_BOOTS;
 
 ```java
 ICE_STONE = REGISTRY.register("ice_stone",
-        () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+        () -> new ElementalStoneItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), "ice", "ice_ability"));
 ICE_BLADE = REGISTRY.register("ice_blade", IceBladeItem::new);
 ICE_ARMOR_HELMET = REGISTRY.register("ice_armor_helmet", IceArmorItem.Helmet::new);
 ICE_ARMOR_CHESTPLATE = REGISTRY.register("ice_armor_chestplate", IceArmorItem.Chestplate::new);
@@ -72,6 +72,8 @@ ICE_ARMOR_BOOTS = REGISTRY.register("ice_armor_boots", IceArmorItem.Boots::new);
 В `displayItems` файла [Kots3Tabs.java](src/main/java/com/auranite/keepersofthestonesthree/item/Kots3Tabs.java) добавьте `tabData.accept(Kots3Items.ICE_STONE.get());`. Связанное оружие и броню игрок получает через камень; отдельно добавлять их во вкладку нужно только при таком требовании.
 
 Не переименовывайте существующие ID: они используются в сохранениях, моделях, тегах и данных оружия.
+
+`ElementalStoneItem` добавляет камню три раздела подсказки: пассивный навык, дополнительную способность и активную способность. Полное описание раскрывается при удержании Shift; без него показано приглашение раскрыть текст. Для примера выше нужны переводы `tooltip.kots.ice_stone_passive`, `tooltip.kots.ice_stone_environment`, `tooltip.kots.ice_stone_ability` и название `ability.kots.ice_ability`; замените последнее на выбранный ID способности. Общие заголовки и приглашение удерживать Shift уже переведены. Описания и подсказки способностей добавляйте только камням.
 
 ## 4. Подключите Curios и выдачу комплекта
 
@@ -104,7 +106,7 @@ ICE("Kots3IceSetGranted", "Kots3IceOriginalArmor", Kots3Items.ICE_STONE, Kots3It
 2. Если оружие не должно ломаться, удалите `DataComponents.MAX_DAMAGE` через `ModifyDefaultComponentsEvent`.
 3. В `use` разрешите нужную руку и вызовите серверный обработчик способности. Клиент предсказывает использование, сервер проверяет камень, ресурс и перезарядку.
 4. Для переключения по ПКМ учитывайте удержание кнопки. Minecraft повторяет обычное использование каждые четыре тика. Пример молота использует `startUsingItem`, длительность использования и проверку `isUsingItem`, чтобы отпускание и новое нажатие отличались от удержания. Отпускание само по себе не должно отменять подготовленный режим.
-5. Добавьте переведённые подсказки через `Component.translatable`.
+5. Описание способности добавьте камню через переводы `ElementalStoneItem`; подсказку оружия оставьте стандартной.
 6. В `inventoryTick` удаляйте оружие без флага комплекта и соответствующего камня. Учитывайте обе руки.
 
 Для брони используйте [EarthArmorItem.java](src/main/java/com/auranite/keepersofthestonesthree/item/EarthArmorItem.java): зарегистрируйте материал `kots:ice_armor`, задайте защиту и прочность, создайте вложенные классы `Helmet`, `Chestplate`, `Leggings`, `Boots`. В `inventoryTick` очищайте только надетую часть без камня и флага комплекта. Броня в обычных слотах инвентаря не должна исчезать из-за проверки надетого комплекта.

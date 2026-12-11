@@ -37,19 +37,21 @@ public class Kots3Items {
             .rarity(Rarity.RARE);
 
     static {
-        FIRE_STONE     = REGISTRY.register("fire_stone", () -> new Item(STONE_PROPS));
+        FIRE_STONE     = REGISTRY.register("fire_stone", () -> new ElementalStoneItem(STONE_PROPS, "fire", "flame_tongue"));
         FIRE_SWORD = REGISTRY.register("fire_sword", FireSwordItem::new);
         FIRE_ARMOR_HELMET = REGISTRY.register("fire_armor_helmet", FireArmorItem.Helmet::new);
         FIRE_ARMOR_CHESTPLATE = REGISTRY.register("fire_armor_chestplate", FireArmorItem.Chestplate::new);
         FIRE_ARMOR_LEGGINGS = REGISTRY.register("fire_armor_leggings", FireArmorItem.Leggings::new);
         FIRE_ARMOR_BOOTS = REGISTRY.register("fire_armor_boots", FireArmorItem.Boots::new);
-        AIR_STONE = REGISTRY.register("air_stone", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+        AIR_STONE = REGISTRY.register("air_stone", () -> new ElementalStoneItem(
+                new Item.Properties().stacksTo(1).rarity(Rarity.RARE), "wind", "wind_gust"));
         AIR_RAPIER = REGISTRY.register("air_rapier", AirRapierItem::new);
         AIR_ARMOR_HELMET = REGISTRY.register("air_armor_helmet", AirArmorItem.Helmet::new);
         AIR_ARMOR_CHESTPLATE = REGISTRY.register("air_armor_chestplate", AirArmorItem.Chestplate::new);
         AIR_ARMOR_LEGGINGS = REGISTRY.register("air_armor_leggings", AirArmorItem.Leggings::new);
         AIR_ARMOR_BOOTS = REGISTRY.register("air_armor_boots", AirArmorItem.Boots::new);
-        EARTH_STONE = REGISTRY.register("earth_stone", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+        EARTH_STONE = REGISTRY.register("earth_stone", () -> new ElementalStoneItem(
+                new Item.Properties().stacksTo(1).rarity(Rarity.RARE), "earth", "earthquake"));
         EARTH_HAMMER = REGISTRY.register("earth_hammer", EarthHammerItem::new);
         EARTH_ARMOR_HELMET = REGISTRY.register("earth_armor_helmet", EarthArmorItem.Helmet::new);
         EARTH_ARMOR_CHESTPLATE = REGISTRY.register("earth_armor_chestplate", EarthArmorItem.Chestplate::new);

@@ -2,13 +2,10 @@ package com.auranite.keepersofthestonesthree.item;
 
 import com.auranite.keepersofthestonesthree.event.FireStoneAbilityHandler;
 import com.auranite.keepersofthestonesthree.event.FireStoneCuriosHandler;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,8 +23,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.tags.TagKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.core.component.DataComponents;
-
-import java.util.List;
 
 @EventBusSubscriber
 public class FireSwordItem extends SwordItem {
@@ -84,13 +79,6 @@ public class FireSwordItem extends SwordItem {
         }
         return player instanceof ServerPlayer serverPlayer && FireStoneAbilityHandler.tryUseFlameTongue(serverPlayer)
                 ? InteractionResultHolder.consume(stack) : InteractionResultHolder.fail(stack);
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.kots.flame_tongue").withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.kots.flame_tongue_damage").withStyle(ChatFormatting.GRAY));
     }
 
     @Override
